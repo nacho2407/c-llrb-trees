@@ -1,4 +1,5 @@
-add_library(nset SHARED nset.h nset.c)
+add_library(nset SHARED ${PROJECT_SOURCE_DIR}/include/llrb/set.h set.c)
+target_include_directories(nset PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
 install(TARGETS nset
     RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/bin
