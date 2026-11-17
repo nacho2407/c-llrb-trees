@@ -1,54 +1,38 @@
-# Prerequisites
-*.d
+# CMake 빌드 폴더
+/build/
+/build-*/
+/cmake-build-*/
 
-# Object files
+# 소스 폴더 안에서 CMake로 빌드할 때 생기는 파일
+/CMakeCache.txt
+/CMakeUserPresets.json
+/Testing/
+/install_manifest.txt
+/build.ninja
+/.ninja_deps
+/.ninja_log
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+
+# 현재 install 규칙의 설치 위치
+/bin/
+/lib/
+
+# 컴파일러 출력물
 *.o
-*.ko
-*.obj
-*.elf
-
-# Linker output
-*.ilk
-*.map
-*.exp
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
+*.d
 *.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
 *.so
 *.so.*
-*.dylib
+a.out
 
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
+# clangd 색인과 컴파일 데이터베이스
+/.cache/
+/compile_commands.json
 
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-build
+# Clang 커버리지 데이터
+*.profraw
+*.profdata
