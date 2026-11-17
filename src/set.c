@@ -1,31 +1,31 @@
 #include "llrb/set.h"
 
-#define nset_def(name, T)                           \
-        static nset_node_##name* get_node_##name(T data);           \
-        static void free_node_##name(nset_node_##name* n, void (*free_data)(void*));\
-        static int is_red_##name(const nset_node_##name* n);            \
-        static nset_node_##name* rotate_left_##name(nset_node_##name* n);   \
-        static void change_color_##name(nset_node_##name* first, nset_node_##name* second);\
-        static nset_node_##name* lean_left_##name(nset_node_##name* n);     \
-        static nset_node_##name* rotate_right_##name(nset_node_##name* n);  \
-        static nset_node_##name* lean_right_##name(nset_node_##name* n);    \
-        static nset_node_##name* flip_color_##name(nset_node_##name* n);    \
-        static nset_node_##name* adjust_##name(nset_node_##name* n);        \
-        static nset_node_##name* insert_node_##name(nset_node_##name* n, nset_node_##name* new_node, int (*compare)(const void*, const void*));\
-        static nset_node_##name* move_red_left_##name(nset_node_##name* n); \
-        static nset_node_##name* move_red_right_##name(nset_node_##name* n);    \
-        static nset_node_##name* find_node_##name(nset_node_##name* n, const T target, int (*compare)(const void*, const void*));\
-        static nset_node_##name* get_min_##name(nset_node_##name* n);       \
-        static nset_node_##name* erase_min_##name(nset_node_##name* n, void (*free_data)(void*));\
-        static nset_node_##name* erase_node_##name(nset_node_##name* n, const T target, int (*compare)(const void*, const void*), void (*free_data)(void*));\
-        static nset_node_##name* get_max_##name(nset_node_##name* n);       \
-        static void resize_stack_##name(nset_iter_##name* i);           \
-        static void insert_stack_##name(nset_iter_##name* i, nset_node_##name* root, nset_node_##name* n);\
+#define LLRB_SET_DEFINE(name, T)                            \
+        static llrb_set_node_##name* get_node_##name(T data);           \
+        static void free_node_##name(llrb_set_node_##name* n, void (*free_data)(void*));\
+        static int is_red_##name(const llrb_set_node_##name* n);            \
+        static llrb_set_node_##name* rotate_left_##name(llrb_set_node_##name* n);   \
+        static void change_color_##name(llrb_set_node_##name* first, llrb_set_node_##name* second);\
+        static llrb_set_node_##name* lean_left_##name(llrb_set_node_##name* n);     \
+        static llrb_set_node_##name* rotate_right_##name(llrb_set_node_##name* n);  \
+        static llrb_set_node_##name* lean_right_##name(llrb_set_node_##name* n);    \
+        static llrb_set_node_##name* flip_color_##name(llrb_set_node_##name* n);    \
+        static llrb_set_node_##name* adjust_##name(llrb_set_node_##name* n);        \
+        static llrb_set_node_##name* insert_node_##name(llrb_set_node_##name* n, llrb_set_node_##name* new_node, int (*compare)(const void*, const void*));\
+        static llrb_set_node_##name* move_red_left_##name(llrb_set_node_##name* n); \
+        static llrb_set_node_##name* move_red_right_##name(llrb_set_node_##name* n);    \
+        static llrb_set_node_##name* find_node_##name(llrb_set_node_##name* n, const T target, int (*compare)(const void*, const void*));\
+        static llrb_set_node_##name* get_min_##name(llrb_set_node_##name* n);       \
+        static llrb_set_node_##name* erase_min_##name(llrb_set_node_##name* n, void (*free_data)(void*));\
+        static llrb_set_node_##name* erase_node_##name(llrb_set_node_##name* n, const T target, int (*compare)(const void*, const void*), void (*free_data)(void*));\
+        static llrb_set_node_##name* get_max_##name(llrb_set_node_##name* n);       \
+        static void resize_stack_##name(llrb_set_iter_##name* i);           \
+        static void insert_stack_##name(llrb_set_iter_##name* i, llrb_set_node_##name* root, llrb_set_node_##name* n);\
                                         \
         static int insert_flag_##name = 0;                  \
         static int erase_flag_##name = 0;                   \
                                         \
-        int nset_init_##name(nset_##name* s, int (*compare)(const void*, const void*), void (*free_data)(void*))\
+        int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*), void (*free_data)(void*))\
         {                                   \
                 if(!s)                                                          \
                         return 0;                                               \
@@ -38,7 +38,7 @@
                 return 1;                           \
         }                                   \
                                         \
-        void nset_free_##name(nset_##name* s)                   \
+        void llrb_set_free_##name(llrb_set_##name* s)                   \
         {                                   \
                 if(!s || s->size == 0)                      \
                         return;                         \
@@ -48,18 +48,18 @@
                 free(s);                            \
         }                                   \
                                         \
-        void nset_insert_##name(nset_##name* s, T data)             \
+        void llrb_set_insert_##name(llrb_set_##name* s, T data)             \
         {                                   \
                 if(!s)                                                          \
                         return;                                                 \
                                                                                 \
-                nset_node_##name* new_node = get_node_##name(data);     \
+                llrb_set_node_##name* new_node = get_node_##name(data);     \
                                         \
                 if(!new_node)                           \
                         return;                         \
                                         \
                 s->root = insert_node_##name(s->root, new_node, s->compare);    \
-                s->root->color = BLACK;                     \
+                s->root->color = LLRB_BLACK;                        \
                                         \
                 if(insert_flag_##name) {                    \
                         s->size++;                      \
@@ -68,7 +68,7 @@
                 }                               \
         }                                   \
                                         \
-        nset_iter_##name* nset_erase_##name(nset_##name* s, nset_iter_##name* i)\
+        llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i)\
         {                                   \
                 if(!s || !i)                            \
                         return i;                       \
@@ -76,7 +76,7 @@
                 if(s->size == 0)                        \
                         return i;                       \
                                         \
-                T* target = nset_next_##name(i);                \
+                T* target = llrb_set_next_##name(i);                \
                                         \
                 if(!target)                                 \
                         return i;                       \
@@ -84,7 +84,7 @@
                 s->root = erase_node_##name(s->root, *target, s->compare, s->free_data);\
                                         \
                 if(s->root)                         \
-                        s->root->color = BLACK;                 \
+                        s->root->color = LLRB_BLACK;                    \
                                         \
                 if(erase_flag_##name) {                     \
                         s->size--;                      \
@@ -92,20 +92,20 @@
                         erase_flag_##name = 0;                  \
                 }                               \
                                                                                 \
-                nset_iter_##name* ret = END_OF_ITER;                \
+                llrb_set_iter_##name* ret = LLRB_END_OF_ITER;               \
                                                                                 \
-                T* new_begin = nset_current_##name(i);                          \
+                T* new_begin = llrb_set_current_##name(i);                          \
                 if(new_begin) {                                     \
-                        ret = nset_find_##name(s, *nset_current_##name(i));     \
+                        ret = llrb_set_find_##name(s, *llrb_set_current_##name(i));     \
                         ret->direction = i->direction;                          \
                 }                                               \
                                         \
-                nset_free_iter_##name(i);                   \
+                llrb_set_free_iter_##name(i);                   \
                                         \
                 return ret;                         \
         }                                   \
                                         \
-        void nset_clear_##name(nset_##name* s)                  \
+        void llrb_set_clear_##name(llrb_set_##name* s)                  \
         {                                   \
                 if(!s)                              \
                         return;                         \
@@ -118,17 +118,17 @@
                 s->size = 0;                            \
         }                                   \
                                         \
-        nset_iter_##name* nset_find_##name(const nset_##name* s, const T data)  \
+        llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data)  \
         {                                   \
                 if(!s || s->size == 0)                      \
-                        return END_OF_ITER;                 \
+                        return LLRB_END_OF_ITER;                    \
                                                                                 \
-                nset_node_##name* n = find_node_##name(s->root, data, s->compare);\
+                llrb_set_node_##name* n = find_node_##name(s->root, data, s->compare);\
                                         \
                 if(!n)                              \
-                        return END_OF_ITER;                 \
+                        return LLRB_END_OF_ITER;                    \
                                         \
-                nset_iter_##name* i = (nset_iter_##name*) malloc(sizeof(nset_iter_##name));\
+                llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));\
                                         \
                 if(!i) {                            \
                         perror("iter allocation failed");           \
@@ -136,8 +136,8 @@
                         return NULL;                        \
                 }                               \
                                         \
-                i->capacity = INITIAL_CAPACITY;                 \
-                i->stack = (nset_node_##name**) malloc(sizeof(nset_node_##name*) * INITIAL_CAPACITY);\
+                i->capacity = LLRB_INITIAL_CAPACITY;                    \
+                i->stack = (llrb_set_node_##name**) malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);\
                                         \
                 if(!i->stack) {                         \
                         perror("iter stack allocation failed");         \
@@ -148,7 +148,7 @@
                 }                               \
                                         \
                 i->current = 0;                         \
-                i->direction = FORWARD;                     \
+                i->direction = LLRB_FORWARD;                        \
                 i->compare = s->compare;                    \
                                         \
                 insert_stack_##name(i, s->root, n);             \
@@ -156,7 +156,7 @@
                 return i;                           \
         }                                   \
                                         \
-        T* nset_min_##name(const nset_##name* s)                \
+        T* llrb_set_min_##name(const llrb_set_##name* s)                \
         {                                   \
                 if(!s || s->size == 0)                      \
                         return NULL;                        \
@@ -164,7 +164,7 @@
                         return &get_min_##name(s->root)->data;          \
         }                                   \
                                         \
-        T* nset_max_##name(const nset_##name* s)                \
+        T* llrb_set_max_##name(const llrb_set_##name* s)                \
         {                                   \
                 if(!s || s->size == 0)                      \
                         return NULL;                        \
@@ -172,27 +172,27 @@
                         return &get_max_##name(s->root)->data;          \
         }                                   \
                                         \
-        int nset_contains_##name(const nset_##name* s, const T data)        \
+        int llrb_set_contains_##name(const llrb_set_##name* s, const T data)        \
         {                                   \
                 return s && find_node_##name(s->root, data, s->compare) != NULL;\
         }                                   \
                                         \
-        int nset_size_##name(const nset_##name* s)              \
+        int llrb_set_size_##name(const llrb_set_##name* s)              \
         {                                   \
                 return s ? s->size : 0;                     \
         }                                   \
                                         \
-        int nset_empty_##name(const nset_##name* s)             \
+        int llrb_set_empty_##name(const llrb_set_##name* s)             \
         {                                   \
                 return s && (s->size == 0);                 \
         }                                   \
                                         \
-        nset_iter_##name* nset_begin_##name(const nset_##name* s)       \
+        llrb_set_iter_##name* llrb_set_begin_##name(const llrb_set_##name* s)       \
         {                                   \
                 if(!s)                                                          \
                         return NULL;                                            \
                                                                                 \
-                nset_iter_##name* i = (nset_iter_##name*) malloc(sizeof(nset_iter_##name));\
+                llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));\
                                         \
                 if(!i) {                            \
                         perror("iter allocation failed");           \
@@ -200,8 +200,8 @@
                         return NULL;                        \
                 }                               \
                                         \
-                i->capacity = INITIAL_CAPACITY;                 \
-                i->stack = (nset_node_##name**) malloc(sizeof(nset_node_##name*) * INITIAL_CAPACITY);\
+                i->capacity = LLRB_INITIAL_CAPACITY;                    \
+                i->stack = (llrb_set_node_##name**) malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);\
                                         \
                 if(!i->stack) {                         \
                         perror("iter stack allocation failed");         \
@@ -212,7 +212,7 @@
                 }                               \
                                         \
                 i->current = 0;                         \
-                i->direction = FORWARD;                     \
+                i->direction = LLRB_FORWARD;                        \
                 i->compare = s->compare;                    \
                                         \
                 if(s->root)                         \
@@ -221,12 +221,12 @@
                 return i;                           \
         }                                   \
                                         \
-        nset_iter_##name* nset_rbegin_##name(const nset_##name* s)      \
+        llrb_set_iter_##name* llrb_set_rbegin_##name(const llrb_set_##name* s)      \
         {                                   \
                 if(!s)                                                          \
                         return NULL;                                            \
                                                                                 \
-                nset_iter_##name* i = (nset_iter_##name*) malloc(sizeof(nset_iter_##name));\
+                llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));\
                                         \
                 if(!i) {                            \
                         perror("iter allocation failed");           \
@@ -234,8 +234,8 @@
                         return NULL;                        \
                 }                               \
                                         \
-                i->capacity = INITIAL_CAPACITY;                 \
-                i->stack = (nset_node_##name**) malloc(sizeof(nset_node_##name*) * INITIAL_CAPACITY);\
+                i->capacity = LLRB_INITIAL_CAPACITY;                    \
+                i->stack = (llrb_set_node_##name**) malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);\
                                         \
                 if(!i->stack) {                         \
                         perror("iter stack allocation failed");         \
@@ -246,7 +246,7 @@
                 }                               \
                                         \
                 i->current = 0;                         \
-                i->direction = REVERSE;                     \
+                i->direction = LLRB_REVERSE;                        \
                 i->compare = s->compare;                    \
                                         \
                 if(s->root)                         \
@@ -255,7 +255,7 @@
                 return i;                           \
         }                                   \
                                         \
-        void nset_free_iter_##name(nset_iter_##name* i)             \
+        void llrb_set_free_iter_##name(llrb_set_iter_##name* i)             \
         {                                   \
                 if(!i)                                                          \
                         return;                                                 \
@@ -265,43 +265,43 @@
                 free(i);                            \
         }                                   \
                                         \
-        T* nset_current_##name(nset_iter_##name* i)             \
+        T* llrb_set_current_##name(llrb_set_iter_##name* i)             \
         {                                   \
                 if(!i)                                                          \
                         return NULL;                                            \
                                                                                 \
                 if(i->current == 0)                     \
-                        return END_OF_ITER;                 \
+                        return LLRB_END_OF_ITER;                    \
                                         \
                 return &i->stack[i->current]->data;             \
         }                                   \
                                                                                 \
-        int nset_has_next_##name(nset_iter_##name* i)                           \
+        int llrb_set_has_next_##name(llrb_set_iter_##name* i)                           \
         {                                                                       \
                 return i && i->current != 0;                                    \
         }                                                                       \
                                         \
-        T* nset_next_##name(nset_iter_##name* i)                \
+        T* llrb_set_next_##name(llrb_set_iter_##name* i)                \
         {                                   \
                 if(!i)                                                          \
                         return NULL;                                            \
                                                                                 \
                 if(i->current == 0)                     \
-                        return END_OF_ITER;                 \
+                        return LLRB_END_OF_ITER;                    \
                                         \
-                nset_node_##name* current_node = i->stack[i->current--];    \
+                llrb_set_node_##name* current_node = i->stack[i->current--];    \
                                         \
-                if(i->direction == FORWARD && current_node->right)      \
+                if(i->direction == LLRB_FORWARD && current_node->right)     \
                         insert_stack_##name(i, current_node->right, get_min_##name(current_node->right));\
-                else if(i->direction == REVERSE && current_node->left)      \
+                else if(i->direction == LLRB_REVERSE && current_node->left)     \
                         insert_stack_##name(i, current_node->left, get_max_##name(current_node->left));\
                                         \
                 return &current_node->data;                 \
         }                                   \
                                         \
-        static nset_node_##name* get_node_##name(T data)            \
+        static llrb_set_node_##name* get_node_##name(T data)            \
         {                                   \
-                nset_node_##name* n = (nset_node_##name*) calloc(sizeof(nset_node_##name), 1);\
+                llrb_set_node_##name* n = (llrb_set_node_##name*) calloc(sizeof(llrb_set_node_##name), 1);\
                                         \
                 if(!n) {                            \
                         perror("node allocation failed");           \
@@ -309,13 +309,13 @@
                         return NULL;                        \
                 }                               \
                                         \
-                n->color = RED;                         \
+                n->color = LLRB_RED;                            \
                 n->data = data;                         \
                                         \
                 return n;                           \
         }                                   \
                                         \
-        static void free_node_##name(nset_node_##name* n, void (*free_data)(void*))\
+        static void free_node_##name(llrb_set_node_##name* n, void (*free_data)(void*))\
         {                                   \
                 if(n->left)                         \
                         free_node_##name(n->left, free_data);           \
@@ -329,17 +329,17 @@
                 free(n);                            \
         }                                   \
                                         \
-        static int is_red_##name(const nset_node_##name* n)         \
+        static int is_red_##name(const llrb_set_node_##name* n)         \
         {                                   \
                 return n && n->color;                       \
         }                                   \
                                         \
-        static nset_node_##name* rotate_left_##name(nset_node_##name* n)    \
+        static llrb_set_node_##name* rotate_left_##name(llrb_set_node_##name* n)    \
         {                                   \
                 if(!n->right)                       \
                         return n;                       \
                                         \
-                nset_node_##name* new_root = n->right;              \
+                llrb_set_node_##name* new_root = n->right;              \
                                         \
                 n->right = new_root->left;                  \
                 new_root->left = n;                     \
@@ -347,7 +347,7 @@
                 return new_root;                        \
         }                                   \
                                         \
-        static void change_color_##name(nset_node_##name* first, nset_node_##name* second)\
+        static void change_color_##name(llrb_set_node_##name* first, llrb_set_node_##name* second)\
         {                                   \
                 if(!first || !second)                       \
                         return;                         \
@@ -357,18 +357,18 @@
                 second->color = temp;                       \
         }                                   \
                                         \
-        static nset_node_##name* lean_left_##name(nset_node_##name* n)      \
+        static llrb_set_node_##name* lean_left_##name(llrb_set_node_##name* n)      \
         {                                   \
                 change_color_##name(n, n->right);               \
                 return rotate_left_##name(n);                   \
         }                                   \
                                         \
-        static nset_node_##name* rotate_right_##name(nset_node_##name* n)   \
+        static llrb_set_node_##name* rotate_right_##name(llrb_set_node_##name* n)   \
         {                                   \
                 if(!n->left)                        \
                         return n;                       \
                                         \
-                nset_node_##name* new_root = n->left;               \
+                llrb_set_node_##name* new_root = n->left;               \
                                         \
                 n->left = new_root->right;                  \
                 new_root->right = n;                        \
@@ -376,13 +376,13 @@
                 return new_root;                        \
         }                                   \
                                         \
-        static nset_node_##name* lean_right_##name(nset_node_##name* n)     \
+        static llrb_set_node_##name* lean_right_##name(llrb_set_node_##name* n)     \
         {                                   \
                 change_color_##name(n, n->left);                \
                 return rotate_right_##name(n);                  \
         }                                   \
                                         \
-        static nset_node_##name* flip_color_##name(nset_node_##name* n)     \
+        static llrb_set_node_##name* flip_color_##name(llrb_set_node_##name* n)     \
         {                                   \
                 n->color = !n->color;                       \
                                         \
@@ -395,7 +395,7 @@
                 return n;                           \
         }                                   \
                                         \
-        static nset_node_##name* adjust_##name(nset_node_##name* n)     \
+        static llrb_set_node_##name* adjust_##name(llrb_set_node_##name* n)     \
         {                                   \
                 if(is_red_##name(n->right)) {                   \
                         if(is_red_##name(n->left))              \
@@ -408,7 +408,7 @@
                         return n;                       \
         }                                   \
                                         \
-        static nset_node_##name* insert_node_##name(nset_node_##name* n, nset_node_##name* new_node, int (*compare)(const void*, const void*))\
+        static llrb_set_node_##name* insert_node_##name(llrb_set_node_##name* n, llrb_set_node_##name* new_node, int (*compare)(const void*, const void*))\
         {                                   \
                 if(!n) {                            \
                         insert_flag_##name = 1;                 \
@@ -426,36 +426,36 @@
                 return adjust_##name(n);                    \
         }                                   \
                                         \
-        static nset_node_##name* move_red_left_##name(nset_node_##name* n)  \
+        static llrb_set_node_##name* move_red_left_##name(llrb_set_node_##name* n)  \
         {                                   \
-                n->color = BLACK;                       \
-                n->left->color = RED;                       \
+                n->color = LLRB_BLACK;                      \
+                n->left->color = LLRB_RED;                      \
                                         \
                 if(is_red_##name(n->right->left)) {             \
                         n->right = rotate_right_##name(n->right);       \
                         n = rotate_left_##name(n);              \
                 } else                              \
-                        n->right->color = RED;                  \
+                        n->right->color = LLRB_RED;                 \
                                         \
                 return n;                           \
         }                                   \
                                         \
-        static nset_node_##name* move_red_right_##name(nset_node_##name* n) \
+        static llrb_set_node_##name* move_red_right_##name(llrb_set_node_##name* n) \
         {                                   \
-                n->color = BLACK;                       \
-                n->right->color = RED;                      \
+                n->color = LLRB_BLACK;                      \
+                n->right->color = LLRB_RED;                     \
                                         \
                 if(is_red_##name(n->left->left)) {              \
                         n = rotate_right_##name(n);             \
-                        n->color = RED;                     \
-                        n->left->color = BLACK;                 \
+                        n->color = LLRB_RED;                        \
+                        n->left->color = LLRB_BLACK;                    \
                 } else                              \
-                        n->left->color = RED;                   \
+                        n->left->color = LLRB_RED;                  \
                                         \
                 return n;                           \
         }                                   \
                                         \
-        static nset_node_##name* find_node_##name(nset_node_##name* n, const T target, int (*compare)(const void*, const void*))\
+        static llrb_set_node_##name* find_node_##name(llrb_set_node_##name* n, const T target, int (*compare)(const void*, const void*))\
         {                                   \
                 if(!n)                              \
                         return n;                       \
@@ -468,7 +468,7 @@
                         return n;                       \
         }                                   \
                                         \
-        static nset_node_##name* get_min_##name(nset_node_##name* n)        \
+        static llrb_set_node_##name* get_min_##name(llrb_set_node_##name* n)        \
         {                                   \
                 if(!n->left)                            \
                         return n;                       \
@@ -476,7 +476,7 @@
                         return get_min_##name(n->left);             \
         }                                   \
                                         \
-        static nset_node_##name* erase_min_##name(nset_node_##name* n, void (*free_data)(void*))\
+        static llrb_set_node_##name* erase_min_##name(llrb_set_node_##name* n, void (*free_data)(void*))\
         {                                   \
                 if(!n->left) {                          \
                         erase_flag_##name = 1;                  \
@@ -488,7 +488,7 @@
                 if(!is_red_##name(n->left) && !is_red_##name(n->left->left))    \
                         n = move_red_left_##name(n);                \
                                         \
-                nset_node_##name* temp = erase_min_##name(n->left, free_data);  \
+                llrb_set_node_##name* temp = erase_min_##name(n->left, free_data);  \
                                         \
                 if(!temp) {                         \
                         free_node_##name(n->left, free_data);               \
@@ -498,7 +498,7 @@
                 return adjust_##name(n);                    \
         }                                   \
                                         \
-        static nset_node_##name* erase_node_##name(nset_node_##name* n, const T target, int (*compare)(const void*, const void*), void (*free_data)(void*))\
+        static llrb_set_node_##name* erase_node_##name(llrb_set_node_##name* n, const T target, int (*compare)(const void*, const void*), void (*free_data)(void*))\
         {                                   \
                 if(compare ? compare(&target, &n->data) : target < n->data) {   \
                         if(!n->left)                        \
@@ -507,7 +507,7 @@
                         if(!is_red_##name(n->left) && !is_red_##name(n->left->left))\
                                 n = move_red_left_##name(n);            \
                                         \
-                        nset_node_##name* temp = erase_node_##name(n->left, target, compare, free_data);\
+                        llrb_set_node_##name* temp = erase_node_##name(n->left, target, compare, free_data);\
                                         \
                         if(!temp && compare ? compare(&n->left->data, &target) : n->left->data < target == 0) {\
                                 free_node_##name(n->left, free_data);           \
@@ -537,17 +537,17 @@
                                         \
                         /* If the target is not a leaf node, */         \
                         if(!(compare ? compare(&n->data, &target) : n->data < target)) {\
-                                nset_node_##name* successor = get_min_##name(n->right);\
+                                llrb_set_node_##name* successor = get_min_##name(n->right);\
                                 n->data = successor->data;          \
                                         \
-                                nset_node_##name* temp = erase_min_##name(n->right, free_data);\
+                                llrb_set_node_##name* temp = erase_min_##name(n->right, free_data);\
                                         \
                                 if(!temp) {                                     \
                                         free_node_##name(n->right, free_data);  \
                                         n->right = NULL;                        \
                                 }                                               \
                         } else {                        \
-                                nset_node_##name* temp = erase_node_##name(n->right, target, compare, free_data);\
+                                llrb_set_node_##name* temp = erase_node_##name(n->right, target, compare, free_data);\
                                         \
                                 if(!temp && !(compare ? compare(&n->right->data, &target) : n->right->data < target)\
                                 && !(compare ? compare(&target, &n->right->data) : target < n->right->data)) {\
@@ -560,7 +560,7 @@
                 return adjust_##name(n);                    \
         }                                   \
                                         \
-        static nset_node_##name* get_max_##name(nset_node_##name* n)        \
+        static llrb_set_node_##name* get_max_##name(llrb_set_node_##name* n)        \
         {                                   \
                 if(!n->right)                           \
                         return n;                       \
@@ -568,12 +568,12 @@
                         return get_max_##name(n->right);            \
         }                                   \
                                         \
-        static void resize_stack_##name(nset_iter_##name* i)            \
+        static void resize_stack_##name(llrb_set_iter_##name* i)            \
         {                                   \
                 if(i->current == i->capacity) {                 \
                         i->capacity *= 2;                   \
                                         \
-                        nset_node_##name** resized_stack = (nset_node_##name**) realloc(i->stack, sizeof(nset_node_##name*) * i->capacity);\
+                        llrb_set_node_##name** resized_stack = (llrb_set_node_##name**) realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);\
                                         \
                         if(!resized_stack) {                    \
                                 perror("iter stack reallocation failed");   \
@@ -584,10 +584,10 @@
                         }                           \
                                         \
                         i->stack = resized_stack;               \
-                } else if(i->capacity > INITIAL_CAPACITY && i->current < i->capacity / 4) {\
+                } else if(i->capacity > LLRB_INITIAL_CAPACITY && i->current < i->capacity / 4) {\
                         i->capacity /= 2;                   \
                                         \
-                        nset_node_##name** resized_stack = (nset_node_##name**) realloc(i->stack, sizeof(nset_node_##name*) * i->capacity);\
+                        llrb_set_node_##name** resized_stack = (llrb_set_node_##name**) realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);\
                                         \
                         if(!resized_stack) {                    \
                                 perror("iter stack reallocation failed");   \
@@ -601,7 +601,7 @@
                 }                               \
         }                                   \
                                         \
-        static void insert_stack_##name(nset_iter_##name* i, nset_node_##name* root, nset_node_##name* n)\
+        static void insert_stack_##name(llrb_set_iter_##name* i, llrb_set_node_##name* root, llrb_set_node_##name* n)\
         {                                   \
                 i->stack[++i->current] = root;                  \
                                         \
@@ -617,10 +617,10 @@
                 }                               \
     }
 
-nset_def(i, int)
-nset_def(ll, long long int)
-nset_def(f, float)
-nset_def(d, double)
-nset_def(c, char)
-nset_def(s, char*)
-nset_def(v, void*)
+LLRB_SET_DEFINE(i, int)
+LLRB_SET_DEFINE(ll, long long int)
+LLRB_SET_DEFINE(f, float)
+LLRB_SET_DEFINE(d, double)
+LLRB_SET_DEFINE(c, char)
+LLRB_SET_DEFINE(s, char*)
+LLRB_SET_DEFINE(v, void*)
