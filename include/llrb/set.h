@@ -23,59 +23,61 @@
 #endif
 
 // will be documented
-#define LLRB_SET_DECLARE(name, T)                           \
-    typedef struct llrb_set_node_##name                     \
-    {                                   \
-        int color;                          \
-                                        \
-        T data;                             \
-                                        \
-        struct llrb_set_node_##name* left;                  \
-        struct llrb_set_node_##name* right;                 \
-    } llrb_set_node_##name;                         \
-                                        \
-    typedef struct llrb_set_##name                      \
-    {                                   \
-        llrb_set_node_##name* root;                     \
-                                        \
-        unsigned int size;                      \
-                                        \
-        int (*compare)(const void*, const void*);           \
-        void (*free_data)(void*);                   \
-    } llrb_set_##name;                              \
-                                        \
-    typedef struct llrb_set_iter_##name                     \
-    {                                   \
-        llrb_set_node_##name** stack;                   \
-                                        \
-        unsigned int current;                       \
-        unsigned int capacity;                      \
-                                        \
-        int direction;                          \
-                                        \
-        int (*compare)(const void*, const void*);           \
-    } llrb_set_iter_##name;                         \
-                                        \
-    int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*), void (*free_data)(void*));\
-    void llrb_set_free_##name(llrb_set_##name* s);                  \
-    void llrb_set_insert_##name(llrb_set_##name* s, T data);            \
-    llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);\
-    void llrb_set_clear_##name(llrb_set_##name* s);                 \
-    llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data); \
-    T* llrb_set_min_##name(const llrb_set_##name* s);               \
-    T* llrb_set_max_##name(const llrb_set_##name* s);               \
-    int llrb_set_contains_##name(const llrb_set_##name* s, const T data);       \
-    int llrb_set_size_##name(const llrb_set_##name* s);             \
-    int llrb_set_empty_##name(const llrb_set_##name* s);                \
-    llrb_set_iter_##name* llrb_set_begin_##name(const llrb_set_##name* s);      \
-    llrb_set_iter_##name* llrb_set_rbegin_##name(const llrb_set_##name* s);     \
-    void llrb_set_free_iter_##name(llrb_set_iter_##name* i);            \
-    T* llrb_set_current_##name(llrb_set_iter_##name* i);                \
-    int llrb_set_has_next_##name(llrb_set_iter_##name* i);              \
+#define LLRB_SET_DECLARE(name, T)                                                                   \
+    typedef struct llrb_set_node_##name                                                             \
+    {                                                                                               \
+        int color;                                                                                  \
+                                                                                                    \
+        T data;                                                                                     \
+                                                                                                    \
+        struct llrb_set_node_##name* left;                                                          \
+        struct llrb_set_node_##name* right;                                                         \
+    } llrb_set_node_##name;                                                                         \
+                                                                                                    \
+    typedef struct llrb_set_##name                                                                  \
+    {                                                                                               \
+        llrb_set_node_##name* root;                                                                 \
+                                                                                                    \
+        unsigned int size;                                                                          \
+                                                                                                    \
+        int (*compare)(const void*, const void*);                                                   \
+        void (*free_data)(void*);                                                                   \
+    } llrb_set_##name;                                                                              \
+                                                                                                    \
+    typedef struct llrb_set_iter_##name                                                             \
+    {                                                                                               \
+        llrb_set_node_##name** stack;                                                               \
+                                                                                                    \
+        unsigned int current;                                                                       \
+        unsigned int capacity;                                                                      \
+                                                                                                    \
+        int direction;                                                                              \
+                                                                                                    \
+        int (*compare)(const void*, const void*);                                                   \
+    } llrb_set_iter_##name;                                                                         \
+                                                                                                    \
+    int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
+            void (*free_data)(void*));                                                              \
+    void llrb_set_free_##name(llrb_set_##name* s);                                                  \
+    void llrb_set_insert_##name(llrb_set_##name* s, T data);                                        \
+    llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);       \
+    void llrb_set_clear_##name(llrb_set_##name* s);                                                 \
+    llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data);             \
+    T* llrb_set_min_##name(const llrb_set_##name* s);                                               \
+    T* llrb_set_max_##name(const llrb_set_##name* s);                                               \
+    int llrb_set_contains_##name(const llrb_set_##name* s, const T data);                           \
+    int llrb_set_size_##name(const llrb_set_##name* s);                                             \
+    int llrb_set_empty_##name(const llrb_set_##name* s);                                            \
+    llrb_set_iter_##name* llrb_set_begin_##name(const llrb_set_##name* s);                          \
+    llrb_set_iter_##name* llrb_set_rbegin_##name(const llrb_set_##name* s);                         \
+    void llrb_set_free_iter_##name(llrb_set_iter_##name* i);                                        \
+    T* llrb_set_current_##name(llrb_set_iter_##name* i);                                            \
+    int llrb_set_has_next_##name(llrb_set_iter_##name* i);                                          \
     T* llrb_set_next_##name(llrb_set_iter_##name* i);
 
-#define llrb_set_foreach(name, iter, key)                       \
-    for(key = *llrb_set_next_##name(iter); llrb_set_has_next_##name(iter); key = *llrb_set_next_##name(iter))
+#define llrb_set_foreach(name, iter, key)                                                           \
+    for(key = *llrb_set_next_##name(iter); llrb_set_has_next_##name(iter);                          \
+            key = *llrb_set_next_##name(iter))
 
 LLRB_SET_DECLARE(i, int)
 LLRB_SET_DECLARE(u, unsigned int)
