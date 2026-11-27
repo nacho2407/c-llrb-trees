@@ -1,8 +1,8 @@
 #ifndef LLRB_SET_H
 #define LLRB_SET_H
 
+#include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 #define LLRB_SET_VERSION "0.0.1"
