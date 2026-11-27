@@ -61,7 +61,7 @@
                                                                                                     \
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
             void (*free_data)(void*));                                                              \
-    void llrb_set_free_##name(llrb_set_##name* s);                                                  \
+    void llrb_set_destroy_##name(llrb_set_##name* s);                                               \
     int llrb_set_insert_##name(llrb_set_##name* s, T data);                                         \
     int llrb_set_remove_##name(llrb_set_##name* s, const T data);                                   \
     llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);       \
@@ -128,15 +128,9 @@
         return 0;                                                                                   \
     }                                                                                               \
                                                                                                     \
-    void llrb_set_free_##name(llrb_set_##name* s)                                                   \
+    void llrb_set_destroy_##name(llrb_set_##name* s)                                                \
     {                                                                                               \
-        if(!s || s->size == 0) {                                                                    \
-            return;                                                                                 \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_free_node_##name(s->root, s->free_data);                                           \
-                                                                                                    \
-        free(s);                                                                                    \
+        llrb_set_clear_##name(s);                                                                   \
     }                                                                                               \
                                                                                                     \
     int llrb_set_insert_##name(llrb_set_##name* s, T data)                                          \
@@ -222,11 +216,10 @@
             return;                                                                                 \
         }                                                                                           \
                                                                                                     \
-        if(s->size == 0) {                                                                          \
-            return;                                                                                 \
+        if(s->root) {                                                                               \
+            llrb_set_free_node_##name(s->root, s->free_data);                                       \
         }                                                                                           \
                                                                                                     \
-        llrb_set_free_node_##name(s->root, s->free_data);                                           \
         s->root = NULL;                                                                             \
         s->size = 0;                                                                                \
     }                                                                                               \
