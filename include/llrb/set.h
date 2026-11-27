@@ -92,7 +92,7 @@
     static llrb_set_node_##name* llrb_set_flip_color_##name(llrb_set_node_##name* n);               \
     static llrb_set_node_##name* llrb_set_adjust_##name(llrb_set_node_##name* n);                   \
     static llrb_set_node_##name* llrb_set_insert_node_##name(llrb_set_node_##name* n,               \
-            llrb_set_node_##name* new_node, int (*compare)(const void*, const void*));              \
+            T data, int (*compare)(const void*, const void*));                                      \
     static llrb_set_node_##name* llrb_set_move_red_left_##name(llrb_set_node_##name* n);            \
     static llrb_set_node_##name* llrb_set_move_red_right_##name(llrb_set_node_##name* n);           \
     static llrb_set_node_##name* llrb_set_find_node_##name(llrb_set_node_##name* n, const T target, \
@@ -142,14 +142,11 @@
             return;                                                                                 \
         }                                                                                           \
                                                                                                     \
-        llrb_set_node_##name* new_node = llrb_set_get_node_##name(data);                            \
+        s->root = llrb_set_insert_node_##name(s->root, data, s->compare);                           \
                                                                                                     \
-        if(!new_node) {                                                                             \
-            return;                                                                                 \
+        if(s->root) {                                                                               \
+            s->root->color = LLRB_BLACK;                                                            \
         }                                                                                           \
-                                                                                                    \
-        s->root = llrb_set_insert_node_##name(s->root, new_node, s->compare);                       \
-        s->root->color = LLRB_BLACK;                                                                \
                                                                                                     \
         if(llrb_set_insert_flag_##name) {                                                           \
             s->size++;                                                                              \
@@ -535,20 +532,22 @@
     }                                                                                               \
                                                                                                     \
     static llrb_set_node_##name* llrb_set_insert_node_##name(llrb_set_node_##name* n,               \
-            llrb_set_node_##name* new_node, int (*compare)(const void*, const void*))               \
+            T data, int (*compare)(const void*, const void*))                                       \
     {                                                                                               \
         if(!n) {                                                                                    \
-            llrb_set_insert_flag_##name = 1;                                                        \
+            llrb_set_node_##name* new_node = llrb_set_get_node_##name(data);                        \
+                                                                                                    \
+            if(new_node) {                                                                          \
+                llrb_set_insert_flag_##name = 1;                                                    \
+            }                                                                                       \
                                                                                                     \
             return new_node;                                                                        \
         }                                                                                           \
                                                                                                     \
-        if(compare ? compare(&n->data, &new_node->data) : n->data < new_node->data) {               \
-            n->right = llrb_set_insert_node_##name(n->right, new_node, compare);                    \
-        } else if(compare ? compare(&new_node->data, &n->data) : new_node->data < n->data) {        \
-            n->left = llrb_set_insert_node_##name(n->left, new_node, compare);                      \
-        } else {                                                                                    \
-            n->data = new_node->data;                                                               \
+        if(compare ? compare(&n->data, &data) : n->data < data) {                                   \
+            n->right = llrb_set_insert_node_##name(n->right, data, compare);                        \
+        } else if(compare ? compare(&data, &n->data) : data < n->data) {                            \
+            n->left = llrb_set_insert_node_##name(n->left, data, compare);                          \
         }                                                                                           \
                                                                                                     \
         return llrb_set_adjust_##name(n);                                                           \
