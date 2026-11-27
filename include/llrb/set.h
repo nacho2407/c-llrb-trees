@@ -325,7 +325,7 @@
                                                                                                     \
     static llrb_set_node_##name* llrb_set_get_node_##name(T data)                                   \
     {                                                                                               \
-        llrb_set_node_##name* n = (llrb_set_node_##name*) calloc(sizeof(llrb_set_node_##name), 1);  \
+        llrb_set_node_##name* n = (llrb_set_node_##name*) calloc(1, sizeof(llrb_set_node_##name));  \
                                                                                                     \
         if(!n) {                                                                                    \
             return NULL;                                                                            \
