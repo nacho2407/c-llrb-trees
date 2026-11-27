@@ -98,8 +98,7 @@
     static llrb_set_node_##name* llrb_set_find_node_##name(llrb_set_node_##name* n, const T target, \
             int (*compare)(const void*, const void*));                                              \
     static llrb_set_node_##name* llrb_set_get_min_##name(llrb_set_node_##name* n);                  \
-    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n,                 \
-            void (*free_data)(void*));                                                              \
+    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n);                \
     static llrb_set_node_##name* llrb_set_erase_node_##name(llrb_set_node_##name* n,                \
             const T target, int (*compare)(const void*, const void*),                               \
             void (*free_data)(void*));                                                              \
@@ -611,11 +610,10 @@
         }                                                                                           \
     }                                                                                               \
                                                                                                     \
-    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n,                 \
-            void (*free_data)(void*))                                                               \
+    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n)                 \
     {                                                                                               \
         if(!n->left) {                                                                              \
-            llrb_set_erase_flag_##name = 1;                                                         \
+            free(n);                                                                                \
                                                                                                     \
             return NULL;                                                                            \
         }                                                                                           \
@@ -625,12 +623,7 @@
             n = llrb_set_move_red_left_##name(n);                                                   \
         }                                                                                           \
                                                                                                     \
-        llrb_set_node_##name* temp = llrb_set_erase_min_##name(n->left, free_data);                 \
-                                                                                                    \
-        if(!temp) {                                                                                 \
-            llrb_set_free_node_##name(n->left, free_data);                                          \
-            n->left = NULL;                                                                         \
-        }                                                                                           \
+        n->left = llrb_set_erase_min_##name(n->left);                                               \
                                                                                                     \
         return llrb_set_adjust_##name(n);                                                           \
     }                                                                                               \
@@ -644,17 +637,12 @@
                 return n;                                                                           \
             }                                                                                       \
                                                                                                     \
+            /* If there are no red nodes on the way down, move a red node to the left */            \
             if(!llrb_set_is_red_##name(n->left) && !llrb_set_is_red_##name(n->left->left)) {        \
                 n = llrb_set_move_red_left_##name(n);                                               \
             }                                                                                       \
                                                                                                     \
-            llrb_set_node_##name* temp =                                                            \
-                    llrb_set_erase_node_##name(n->left, target, compare, free_data);                \
-                                                                                                    \
-            if(!temp && compare ? compare(&n->left->data, &target) : n->left->data < target == 0) { \
-                llrb_set_free_node_##name(n->left, free_data);                                      \
-                n->left = NULL;                                                                     \
-            }                                                                                       \
+            n->left = llrb_set_erase_node_##name(n->left, target, compare, free_data);              \
         } else {                                                                                    \
             /* If there is a red node on the left while going down, move it to the right */         \
             if(llrb_set_is_red_##name(n->left)) {                                                   \
@@ -668,6 +656,12 @@
                    was handled above.                                                               \
                    There is no case where only a black node is on the left */                       \
                 if(!(compare ? compare(&n->data, &target) : n->data < target)) {                    \
+                    if(free_data) {                                                                 \
+                        free_data(&n->data);                                                        \
+                    }                                                                               \
+                                                                                                    \
+                    free(n);                                                                        \
+                                                                                                    \
                     llrb_set_erase_flag_##name = 1;                                                 \
                                                                                                     \
                     return NULL;                                                                    \
@@ -676,7 +670,7 @@
                 }                                                                                   \
             }                                                                                       \
                                                                                                     \
-            /* If there are no red nodes on the way down, move a red node to the left */            \
+            /* If there are no red nodes on the way down, move a red node to the right */           \
             if(!llrb_set_is_red_##name(n->right) && !llrb_set_is_red_##name(n->right->left)) {      \
                 n = llrb_set_move_red_right_##name(n);                                              \
             }                                                                                       \
@@ -684,26 +678,17 @@
             /* If the target is not a leaf node, */                                                 \
             if(!(compare ? compare(&n->data, &target) : n->data < target)) {                        \
                 llrb_set_node_##name* successor = llrb_set_get_min_##name(n->right);                \
+                                                                                                    \
+                if(free_data) {                                                                     \
+                    free_data(&n->data);                                                            \
+                }                                                                                   \
+                                                                                                    \
                 n->data = successor->data;                                                          \
+                n->right = llrb_set_erase_min_##name(n->right);                                     \
                                                                                                     \
-                llrb_set_node_##name* temp = llrb_set_erase_min_##name(n->right, free_data);        \
-                                                                                                    \
-                if(!temp) {                                                                         \
-                    llrb_set_free_node_##name(n->right, free_data);                                 \
-                    n->right = NULL;                                                                \
-                }                                                                                   \
+                llrb_set_erase_flag_##name = 1;                                                     \
             } else {                                                                                \
-                llrb_set_node_##name* temp =                                                        \
-                        llrb_set_erase_node_##name(n->right, target, compare, free_data);           \
-                                                                                                    \
-                if(!temp                                                                            \
-                        && !(compare ? compare(&n->right->data, &target)                            \
-                                : n->right->data < target)                                          \
-                        && !(compare ? compare(&target, &n->right->data)                            \
-                                : target < n->right->data)) {                                       \
-                    llrb_set_free_node_##name(n->right, free_data);                                 \
-                    n->right = NULL;                                                                \
-                }                                                                                   \
+                n->right = llrb_set_erase_node_##name(n->right, target, compare, free_data);        \
             }                                                                                       \
         }                                                                                           \
                                                                                                     \
