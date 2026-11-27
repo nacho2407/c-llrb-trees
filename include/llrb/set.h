@@ -20,6 +20,9 @@
 /* llrb_set_iter direction */
 #define LLRB_FORWARD 1
 #define LLRB_REVERSE 0
+
+#define LLRB_ENOMEM (-1) // 메모리 할당 실패
+#define LLRB_EINVAL (-2) // 잘못된 인자
 #endif
 
 // will be documented
@@ -59,7 +62,8 @@
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
             void (*free_data)(void*));                                                              \
     void llrb_set_free_##name(llrb_set_##name* s);                                                  \
-    void llrb_set_insert_##name(llrb_set_##name* s, T data);                                        \
+    int llrb_set_insert_##name(llrb_set_##name* s, T data);                                         \
+    int llrb_set_remove_##name(llrb_set_##name* s, const T data);                                   \
     llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);       \
     void llrb_set_clear_##name(llrb_set_##name* s);                                                 \
     llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data);             \
@@ -92,7 +96,7 @@
     static llrb_set_node_##name* llrb_set_flip_color_##name(llrb_set_node_##name* n);               \
     static llrb_set_node_##name* llrb_set_adjust_##name(llrb_set_node_##name* n);                   \
     static llrb_set_node_##name* llrb_set_insert_node_##name(llrb_set_node_##name* n,               \
-            T data, int (*compare)(const void*, const void*));                                      \
+            T data, int (*compare)(const void*, const void*), int* result);                         \
     static llrb_set_node_##name* llrb_set_move_red_left_##name(llrb_set_node_##name* n);            \
     static llrb_set_node_##name* llrb_set_move_red_right_##name(llrb_set_node_##name* n);           \
     static llrb_set_node_##name* llrb_set_find_node_##name(llrb_set_node_##name* n, const T target, \
@@ -101,14 +105,11 @@
     static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n);                \
     static llrb_set_node_##name* llrb_set_erase_node_##name(llrb_set_node_##name* n,                \
             const T target, int (*compare)(const void*, const void*),                               \
-            void (*free_data)(void*));                                                              \
+            void (*free_data)(void*), int* erased);                                                 \
     static llrb_set_node_##name* llrb_set_get_max_##name(llrb_set_node_##name* n);                  \
     static void llrb_set_resize_stack_##name(llrb_set_iter_##name* i);                              \
     static void llrb_set_insert_stack_##name(llrb_set_iter_##name* i, llrb_set_node_##name* root,   \
             llrb_set_node_##name* n);                                                               \
-                                                                                                    \
-    static int llrb_set_insert_flag_##name = 0;                                                     \
-    static int llrb_set_erase_flag_##name = 0;                                                      \
                                                                                                     \
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
             void (*free_data)(void*))                                                               \
@@ -116,7 +117,7 @@
         int (*fallback)(const void*, const void*) = (default_compare);                              \
                                                                                                     \
         if(!s || (!compare && !fallback)) {                                                         \
-            return 0;                                                                               \
+            return LLRB_EINVAL;                                                                     \
         }                                                                                           \
                                                                                                     \
         s->root = NULL;                                                                             \
@@ -124,7 +125,7 @@
         s->compare = compare ? compare : fallback;                                                  \
         s->free_data = free_data;                                                                   \
                                                                                                     \
-        return 1;                                                                                   \
+        return 0;                                                                                   \
     }                                                                                               \
                                                                                                     \
     void llrb_set_free_##name(llrb_set_##name* s)                                                   \
@@ -138,23 +139,50 @@
         free(s);                                                                                    \
     }                                                                                               \
                                                                                                     \
-    void llrb_set_insert_##name(llrb_set_##name* s, T data)                                         \
+    int llrb_set_insert_##name(llrb_set_##name* s, T data)                                          \
     {                                                                                               \
         if(!s) {                                                                                    \
-            return;                                                                                 \
+            return LLRB_EINVAL;                                                                     \
         }                                                                                           \
                                                                                                     \
-        s->root = llrb_set_insert_node_##name(s->root, data, s->compare);                           \
+        int result = 0;                                                                             \
+                                                                                                    \
+        s->root = llrb_set_insert_node_##name(s->root, data, s->compare, &result);                  \
                                                                                                     \
         if(s->root) {                                                                               \
             s->root->color = LLRB_BLACK;                                                            \
         }                                                                                           \
                                                                                                     \
-        if(llrb_set_insert_flag_##name) {                                                           \
+        if(result == 1) {                                                                           \
             s->size++;                                                                              \
-                                                                                                    \
-            llrb_set_insert_flag_##name = 0;                                                        \
         }                                                                                           \
+                                                                                                    \
+        return result;                                                                              \
+    }                                                                                               \
+                                                                                                    \
+    int llrb_set_remove_##name(llrb_set_##name* s, const T data)                                    \
+    {                                                                                               \
+        if(!s) {                                                                                    \
+            return LLRB_EINVAL;                                                                     \
+        }                                                                                           \
+                                                                                                    \
+        if(!s->root) {                                                                              \
+            return 0;                                                                               \
+        }                                                                                           \
+                                                                                                    \
+        int erased = 0;                                                                             \
+                                                                                                    \
+        s->root = llrb_set_erase_node_##name(s->root, data, s->compare, s->free_data, &erased);     \
+                                                                                                    \
+        if(s->root) {                                                                               \
+            s->root->color = LLRB_BLACK;                                                            \
+        }                                                                                           \
+                                                                                                    \
+        if(erased) {                                                                                \
+            s->size--;                                                                              \
+        }                                                                                           \
+                                                                                                    \
+        return erased;                                                                              \
     }                                                                                               \
                                                                                                     \
     llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i)        \
@@ -173,17 +201,7 @@
             return i;                                                                               \
         }                                                                                           \
                                                                                                     \
-        s->root = llrb_set_erase_node_##name(s->root, *target, s->compare, s->free_data);           \
-                                                                                                    \
-        if(s->root) {                                                                               \
-            s->root->color = LLRB_BLACK;                                                            \
-        }                                                                                           \
-                                                                                                    \
-        if(llrb_set_erase_flag_##name) {                                                            \
-            s->size--;                                                                              \
-                                                                                                    \
-            llrb_set_erase_flag_##name = 0;                                                         \
-        }                                                                                           \
+        llrb_set_remove_##name(s, *target);                                                         \
                                                                                                     \
         llrb_set_iter_##name* ret = LLRB_END_OF_ITER;                                               \
                                                                                                     \
@@ -228,8 +246,6 @@
         llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
                                                                                                     \
         if(!i) {                                                                                    \
-            perror("iter allocation failed");                                                       \
-                                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
@@ -238,8 +254,6 @@
                 malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
                                                                                                     \
         if(!i->stack) {                                                                             \
-            perror("iter stack allocation failed");                                                 \
-                                                                                                    \
             free(i);                                                                                \
                                                                                                     \
             return NULL;                                                                            \
@@ -296,8 +310,6 @@
         llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
                                                                                                     \
         if(!i) {                                                                                    \
-            perror("iter allocation failed");                                                       \
-                                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
@@ -306,8 +318,6 @@
                 malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
                                                                                                     \
         if(!i->stack) {                                                                             \
-            perror("iter stack allocation failed");                                                 \
-                                                                                                    \
             free(i);                                                                                \
                                                                                                     \
             return NULL;                                                                            \
@@ -333,8 +343,6 @@
         llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
                                                                                                     \
         if(!i) {                                                                                    \
-            perror("iter allocation failed");                                                       \
-                                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
@@ -343,8 +351,6 @@
                 malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
                                                                                                     \
         if(!i->stack) {                                                                             \
-            perror("iter stack allocation failed");                                                 \
-                                                                                                    \
             free(i);                                                                                \
                                                                                                     \
             return NULL;                                                                            \
@@ -418,8 +424,6 @@
         llrb_set_node_##name* n = (llrb_set_node_##name*) calloc(sizeof(llrb_set_node_##name), 1);  \
                                                                                                     \
         if(!n) {                                                                                    \
-            perror("node allocation failed");                                                       \
-                                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
@@ -534,14 +538,12 @@
     }                                                                                               \
                                                                                                     \
     static llrb_set_node_##name* llrb_set_insert_node_##name(llrb_set_node_##name* n,               \
-            T data, int (*compare)(const void*, const void*))                                       \
+            T data, int (*compare)(const void*, const void*), int* result)                          \
     {                                                                                               \
         if(!n) {                                                                                    \
             llrb_set_node_##name* new_node = llrb_set_get_node_##name(data);                        \
                                                                                                     \
-            if(new_node) {                                                                          \
-                llrb_set_insert_flag_##name = 1;                                                    \
-            }                                                                                       \
+            *result = new_node ? 1 : LLRB_ENOMEM;                                                   \
                                                                                                     \
             return new_node;                                                                        \
         }                                                                                           \
@@ -549,9 +551,9 @@
         int order = compare(&data, &n->data);                                                       \
                                                                                                     \
         if(order < 0) {                                                                             \
-            n->left = llrb_set_insert_node_##name(n->left, data, compare);                          \
+            n->left = llrb_set_insert_node_##name(n->left, data, compare, result);                  \
         } else if(order > 0) {                                                                      \
-            n->right = llrb_set_insert_node_##name(n->right, data, compare);                        \
+            n->right = llrb_set_insert_node_##name(n->right, data, compare, result);                \
         }                                                                                           \
                                                                                                     \
         return llrb_set_adjust_##name(n);                                                           \
@@ -635,7 +637,7 @@
                                                                                                     \
     static llrb_set_node_##name* llrb_set_erase_node_##name(llrb_set_node_##name* n,                \
             const T target, int (*compare)(const void*, const void*),                               \
-            void (*free_data)(void*))                                                               \
+            void (*free_data)(void*), int* erased)                                                  \
     {                                                                                               \
         if(compare(&target, &n->data) < 0) {                                                        \
             if(!n->left) {                                                                          \
@@ -647,7 +649,7 @@
                 n = llrb_set_move_red_left_##name(n);                                               \
             }                                                                                       \
                                                                                                     \
-            n->left = llrb_set_erase_node_##name(n->left, target, compare, free_data);              \
+            n->left = llrb_set_erase_node_##name(n->left, target, compare, free_data, erased);      \
         } else {                                                                                    \
             /* If there is a red node on the left while going down, move it to the right */         \
             if(llrb_set_is_red_##name(n->left)) {                                                   \
@@ -667,7 +669,7 @@
                                                                                                     \
                     free(n);                                                                        \
                                                                                                     \
-                    llrb_set_erase_flag_##name = 1;                                                 \
+                    *erased = 1;                                                                    \
                                                                                                     \
                     return NULL;                                                                    \
                 } else {                                                                            \
@@ -691,9 +693,10 @@
                 n->data = successor->data;                                                          \
                 n->right = llrb_set_erase_min_##name(n->right);                                     \
                                                                                                     \
-                llrb_set_erase_flag_##name = 1;                                                     \
+                *erased = 1;                                                                        \
             } else {                                                                                \
-                n->right = llrb_set_erase_node_##name(n->right, target, compare, free_data);        \
+                n->right = llrb_set_erase_node_##name(n->right, target, compare, free_data,         \
+                        erased);                                                                    \
             }                                                                                       \
         }                                                                                           \
                                                                                                     \
@@ -718,8 +721,6 @@
                     realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);                 \
                                                                                                     \
             if(!resized_stack) {                                                                    \
-                perror("iter stack reallocation failed");                                           \
-                                                                                                    \
                 i->capacity /= 2;                                                                   \
                                                                                                     \
                 return;                                                                             \
@@ -733,8 +734,6 @@
                     realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);                 \
                                                                                                     \
             if(!resized_stack) {                                                                    \
-                perror("iter stack reallocation failed");                                           \
-                                                                                                    \
                 i->capacity *= 2;                                                                   \
                                                                                                     \
                 return;                                                                             \
