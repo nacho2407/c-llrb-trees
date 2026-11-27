@@ -79,7 +79,7 @@
     for(key = *llrb_set_next_##name(iter); llrb_set_has_next_##name(iter);                          \
             key = *llrb_set_next_##name(iter))
 
-#define LLRB_SET_DEFINE(name, T)                                                                    \
+#define LLRB_SET_DEFINE(name, T, default_compare)                                                   \
     static llrb_set_node_##name* llrb_set_get_node_##name(T data);                                  \
     static void llrb_set_free_node_##name(llrb_set_node_##name* n, void (*free_data)(void*));       \
     static int llrb_set_is_red_##name(const llrb_set_node_##name* n);                               \
@@ -113,13 +113,15 @@
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
             void (*free_data)(void*))                                                               \
     {                                                                                               \
-        if(!s) {                                                                                    \
+        int (*fallback)(const void*, const void*) = (default_compare);                              \
+                                                                                                    \
+        if(!s || (!compare && !fallback)) {                                                         \
             return 0;                                                                               \
         }                                                                                           \
                                                                                                     \
         s->root = NULL;                                                                             \
         s->size = 0;                                                                                \
-        s->compare = compare;                                                                       \
+        s->compare = compare ? compare : fallback;                                                  \
         s->free_data = free_data;                                                                   \
                                                                                                     \
         return 1;                                                                                   \
@@ -544,10 +546,12 @@
             return new_node;                                                                        \
         }                                                                                           \
                                                                                                     \
-        if(compare ? compare(&n->data, &data) : n->data < data) {                                   \
-            n->right = llrb_set_insert_node_##name(n->right, data, compare);                        \
-        } else if(compare ? compare(&data, &n->data) : data < n->data) {                            \
+        int order = compare(&data, &n->data);                                                       \
+                                                                                                    \
+        if(order < 0) {                                                                             \
             n->left = llrb_set_insert_node_##name(n->left, data, compare);                          \
+        } else if(order > 0) {                                                                      \
+            n->right = llrb_set_insert_node_##name(n->right, data, compare);                        \
         }                                                                                           \
                                                                                                     \
         return llrb_set_adjust_##name(n);                                                           \
@@ -591,10 +595,12 @@
             return n;                                                                               \
         }                                                                                           \
                                                                                                     \
-        if(compare ? compare(&n->data, &target) : n->data < target) {                               \
-            return llrb_set_find_node_##name(n->right, target, compare);                            \
-        } else if(compare ? compare(&target, &n->data) : target < n->data) {                        \
+        int order = compare(&target, &n->data);                                                     \
+                                                                                                    \
+        if(order < 0) {                                                                             \
             return llrb_set_find_node_##name(n->left, target, compare);                             \
+        } else if(order > 0) {                                                                      \
+            return llrb_set_find_node_##name(n->right, target, compare);                            \
         } else {                                                                                    \
             return n;                                                                               \
         }                                                                                           \
@@ -631,7 +637,7 @@
             const T target, int (*compare)(const void*, const void*),                               \
             void (*free_data)(void*))                                                               \
     {                                                                                               \
-        if(compare ? compare(&target, &n->data) : target < n->data) {                               \
+        if(compare(&target, &n->data) < 0) {                                                        \
             if(!n->left) {                                                                          \
                 return n;                                                                           \
             }                                                                                       \
@@ -654,7 +660,7 @@
                    For your information, the case where a red node is on the left                   \
                    was handled above.                                                               \
                    There is no case where only a black node is on the left */                       \
-                if(!(compare ? compare(&n->data, &target) : n->data < target)) {                    \
+                if(compare(&target, &n->data) == 0) {                                               \
                     if(free_data) {                                                                 \
                         free_data(&n->data);                                                        \
                     }                                                                               \
@@ -675,7 +681,7 @@
             }                                                                                       \
                                                                                                     \
             /* If the target is not a leaf node, */                                                 \
-            if(!(compare ? compare(&n->data, &target) : n->data < target)) {                        \
+            if(compare(&target, &n->data) == 0) {                                                   \
                 llrb_set_node_##name* successor = llrb_set_get_min_##name(n->right);                \
                                                                                                     \
                 if(free_data) {                                                                     \
@@ -746,11 +752,11 @@
         for(; ; ) {                                                                                 \
         llrb_set_resize_stack_##name(i);                                                            \
                                                                                                     \
-            if(i->compare ? i->compare(&i->stack[i->current]->data, &n->data)                       \
-                    : i->stack[i->current]->data < n->data) {                                       \
+            int order = i->compare(&n->data, &i->stack[i->current]->data);                          \
+                                                                                                    \
+            if(order > 0) {                                                                         \
                 i->stack[++i->current] = i->stack[i->current]->right;                               \
-            } else if(i->compare ? i->compare(&n->data, &i->stack[i->current]->data)                \
-                    : n->data < i->stack[i->current]->data) {                                       \
+            } else if(order < 0) {                                                                  \
                 i->stack[++i->current] = i->stack[i->current]->left;                                \
             } else {                                                                                \
                 break;                                                                              \
