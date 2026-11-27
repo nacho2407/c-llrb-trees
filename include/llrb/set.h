@@ -45,7 +45,7 @@
     {                                                                                               \
         llrb_set_node_##name* root;                                                                 \
                                                                                                     \
-        unsigned int size;                                                                          \
+        size_t size;                                                                                \
                                                                                                     \
         int (*compare)(const void*, const void*);                                                   \
         void (*free_data)(void*);                                                                   \
@@ -72,7 +72,7 @@
     T const* llrb_set_min_##name(const llrb_set_##name* s);                                         \
     T const* llrb_set_max_##name(const llrb_set_##name* s);                                         \
     int llrb_set_contains_##name(const llrb_set_##name* s, const T data);                           \
-    int llrb_set_size_##name(const llrb_set_##name* s);                                             \
+    size_t llrb_set_size_##name(const llrb_set_##name* s);                                          \
     int llrb_set_empty_##name(const llrb_set_##name* s);                                            \
     T const* llrb_set_begin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i);              \
     T const* llrb_set_rbegin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i);             \
@@ -255,7 +255,7 @@
         return llrb_set_seek_##name(s, data, LLRB_FORWARD, NULL) != NULL;                           \
     }                                                                                               \
                                                                                                     \
-    int llrb_set_size_##name(const llrb_set_##name* s)                                              \
+    size_t llrb_set_size_##name(const llrb_set_##name* s)                                           \
     {                                                                                               \
         return s ? s->size : 0;                                                                     \
     }                                                                                               \
