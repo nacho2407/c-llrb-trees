@@ -1,6 +1,7 @@
 #ifndef LLRB_SET_H
 #define LLRB_SET_H
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -13,9 +14,12 @@
 #define LLRB_RED 1
 #define LLRB_BLACK 0
 
-#define LLRB_INITIAL_CAPACITY 128
+// 반복자 스택의 크기. size_t가 64비트 이하인 시스템 가정
+#define LLRB_ITER_STACK_SIZE 128
 
-#define LLRB_END_OF_ITER ((void*) 0)
+#if SIZE_MAX > 0xFFFFFFFFFFFFFFFF
+#error "LLRB_ITER_STACK_SIZE assumes that size_t is at most 64 bits wide"
+#endif
 
 /* llrb_set_iter direction */
 #define LLRB_FORWARD 1
@@ -47,16 +51,14 @@
         void (*free_data)(void*);                                                                   \
     } llrb_set_##name;                                                                              \
                                                                                                     \
+    /* set을 수정하면 erase에 넘긴 반복자를 뺀 모든 반복자 무효 */                                  \
     typedef struct llrb_set_iter_##name                                                             \
     {                                                                                               \
-        llrb_set_node_##name** stack;                                                               \
+        llrb_set_node_##name* stack[LLRB_ITER_STACK_SIZE];                                          \
                                                                                                     \
-        unsigned int current;                                                                       \
-        unsigned int capacity;                                                                      \
+        size_t depth;                                                                               \
                                                                                                     \
         int direction;                                                                              \
-                                                                                                    \
-        int (*compare)(const void*, const void*);                                                   \
     } llrb_set_iter_##name;                                                                         \
                                                                                                     \
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
@@ -64,24 +66,26 @@
     void llrb_set_destroy_##name(llrb_set_##name* s);                                               \
     int llrb_set_insert_##name(llrb_set_##name* s, T data);                                         \
     int llrb_set_remove_##name(llrb_set_##name* s, const T data);                                   \
-    llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);       \
+    int llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i);                         \
     void llrb_set_clear_##name(llrb_set_##name* s);                                                 \
-    llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data);             \
-    T* llrb_set_min_##name(const llrb_set_##name* s);                                               \
-    T* llrb_set_max_##name(const llrb_set_##name* s);                                               \
+    T const* llrb_set_find_##name(const llrb_set_##name* s, const T data, llrb_set_iter_##name* i); \
+    T const* llrb_set_min_##name(const llrb_set_##name* s);                                         \
+    T const* llrb_set_max_##name(const llrb_set_##name* s);                                         \
     int llrb_set_contains_##name(const llrb_set_##name* s, const T data);                           \
     int llrb_set_size_##name(const llrb_set_##name* s);                                             \
     int llrb_set_empty_##name(const llrb_set_##name* s);                                            \
-    llrb_set_iter_##name* llrb_set_begin_##name(const llrb_set_##name* s);                          \
-    llrb_set_iter_##name* llrb_set_rbegin_##name(const llrb_set_##name* s);                         \
-    void llrb_set_free_iter_##name(llrb_set_iter_##name* i);                                        \
-    T* llrb_set_current_##name(llrb_set_iter_##name* i);                                            \
-    int llrb_set_has_next_##name(llrb_set_iter_##name* i);                                          \
-    T* llrb_set_next_##name(llrb_set_iter_##name* i);
+    T const* llrb_set_begin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i);              \
+    T const* llrb_set_rbegin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i);             \
+    T const* llrb_set_current_##name(const llrb_set_iter_##name* i);                                \
+    T const* llrb_set_next_##name(llrb_set_iter_##name* i);
 
-#define llrb_set_foreach(name, iter, key)                                                           \
-    for(key = *llrb_set_next_##name(iter); llrb_set_has_next_##name(iter);                          \
-            key = *llrb_set_next_##name(iter))
+// 반복자 i로 s의 모든 원소를 순서대로 방문
+#define llrb_set_foreach(name, s, i, p)                                                             \
+    for((p) = llrb_set_begin_##name((s), (i)); (p); (p) = llrb_set_next_##name(i))
+
+// 역순 방문
+#define llrb_set_foreach_reverse(name, s, i, p)                                                     \
+    for((p) = llrb_set_rbegin_##name((s), (i)); (p); (p) = llrb_set_next_##name(i))
 
 #define LLRB_SET_DEFINE(name, T, default_compare)                                                   \
     static llrb_set_node_##name* llrb_set_get_node_##name(T data);                                  \
@@ -99,17 +103,17 @@
             T data, int (*compare)(const void*, const void*), int* result);                         \
     static llrb_set_node_##name* llrb_set_move_red_left_##name(llrb_set_node_##name* n);            \
     static llrb_set_node_##name* llrb_set_move_red_right_##name(llrb_set_node_##name* n);           \
-    static llrb_set_node_##name* llrb_set_find_node_##name(llrb_set_node_##name* n, const T target, \
-            int (*compare)(const void*, const void*));                                              \
     static llrb_set_node_##name* llrb_set_get_min_##name(llrb_set_node_##name* n);                  \
     static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n);                \
     static llrb_set_node_##name* llrb_set_erase_node_##name(llrb_set_node_##name* n,                \
             const T target, int (*compare)(const void*, const void*),                               \
             void (*free_data)(void*), int* erased);                                                 \
     static llrb_set_node_##name* llrb_set_get_max_##name(llrb_set_node_##name* n);                  \
-    static void llrb_set_resize_stack_##name(llrb_set_iter_##name* i);                              \
-    static void llrb_set_insert_stack_##name(llrb_set_iter_##name* i, llrb_set_node_##name* root,   \
-            llrb_set_node_##name* n);                                                               \
+    static void llrb_set_push_left_##name(llrb_set_iter_##name* i, llrb_set_node_##name* n);        \
+    static void llrb_set_push_right_##name(llrb_set_iter_##name* i, llrb_set_node_##name* n);       \
+    static T const* llrb_set_seek_##name(const llrb_set_##name* s, const T data, int direction,     \
+            llrb_set_iter_##name* i);                                                               \
+    static T const* llrb_set_peek_##name(const llrb_set_iter_##name* i);                            \
                                                                                                     \
     int llrb_set_init_##name(llrb_set_##name* s, int (*compare)(const void*, const void*),          \
             void (*free_data)(void*))                                                               \
@@ -179,35 +183,34 @@
         return erased;                                                                              \
     }                                                                                               \
                                                                                                     \
-    llrb_set_iter_##name* llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i)        \
+    int llrb_set_erase_##name(llrb_set_##name* s, llrb_set_iter_##name* i)                          \
     {                                                                                               \
         if(!s || !i) {                                                                              \
-            return i;                                                                               \
+            return LLRB_EINVAL;                                                                     \
         }                                                                                           \
                                                                                                     \
-        if(s->size == 0) {                                                                          \
-            return i;                                                                               \
+        T const* current = llrb_set_current_##name(i);                                              \
+                                                                                                    \
+        if(!current) {                                                                              \
+            return 0;                                                                               \
         }                                                                                           \
                                                                                                     \
-        T* target = llrb_set_next_##name(i);                                                        \
+        T target = *current;                                                                        \
                                                                                                     \
-        if(!target) {                                                                               \
-            return i;                                                                               \
+        T const* following = llrb_set_peek_##name(i);                                               \
+                                                                                                    \
+        if(!following) {                                                                            \
+            i->depth = 0;                                                                           \
+                                                                                                    \
+            return llrb_set_remove_##name(s, target);                                               \
         }                                                                                           \
                                                                                                     \
-        llrb_set_remove_##name(s, *target);                                                         \
+        T next_data = *following;                                                                   \
+        int erased = llrb_set_remove_##name(s, target);                                             \
                                                                                                     \
-        llrb_set_iter_##name* ret = LLRB_END_OF_ITER;                                               \
+        llrb_set_seek_##name(s, next_data, i->direction, i);                                        \
                                                                                                     \
-        T* new_begin = llrb_set_current_##name(i);                                                  \
-        if(new_begin) {                                                                             \
-            ret = llrb_set_find_##name(s, *llrb_set_current_##name(i));                             \
-            ret->direction = i->direction;                                                          \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_free_iter_##name(i);                                                               \
-                                                                                                    \
-        return ret;                                                                                 \
+        return erased;                                                                              \
     }                                                                                               \
                                                                                                     \
     void llrb_set_clear_##name(llrb_set_##name* s)                                                  \
@@ -224,44 +227,12 @@
         s->size = 0;                                                                                \
     }                                                                                               \
                                                                                                     \
-    llrb_set_iter_##name* llrb_set_find_##name(const llrb_set_##name* s, const T data)              \
+    T const* llrb_set_find_##name(const llrb_set_##name* s, const T data, llrb_set_iter_##name* i)  \
     {                                                                                               \
-        if(!s || s->size == 0) {                                                                    \
-            return LLRB_END_OF_ITER;                                                                \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_node_##name* n = llrb_set_find_node_##name(s->root, data, s->compare);             \
-                                                                                                    \
-        if(!n) {                                                                                    \
-            return LLRB_END_OF_ITER;                                                                \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
-                                                                                                    \
-        if(!i) {                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        i->capacity = LLRB_INITIAL_CAPACITY;                                                        \
-        i->stack = (llrb_set_node_##name**)                                                         \
-                malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
-                                                                                                    \
-        if(!i->stack) {                                                                             \
-            free(i);                                                                                \
-                                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        i->current = 0;                                                                             \
-        i->direction = LLRB_FORWARD;                                                                \
-        i->compare = s->compare;                                                                    \
-                                                                                                    \
-        llrb_set_insert_stack_##name(i, s->root, n);                                                \
-                                                                                                    \
-        return i;                                                                                   \
+        return llrb_set_seek_##name(s, data, LLRB_FORWARD, i);                                      \
     }                                                                                               \
                                                                                                     \
-    T* llrb_set_min_##name(const llrb_set_##name* s)                                                \
+    T const* llrb_set_min_##name(const llrb_set_##name* s)                                          \
     {                                                                                               \
         if(!s || s->size == 0) {                                                                    \
             return NULL;                                                                            \
@@ -270,7 +241,7 @@
         }                                                                                           \
     }                                                                                               \
                                                                                                     \
-    T* llrb_set_max_##name(const llrb_set_##name* s)                                                \
+    T const* llrb_set_max_##name(const llrb_set_##name* s)                                          \
     {                                                                                               \
         if(!s || s->size == 0) {                                                                    \
             return NULL;                                                                            \
@@ -281,7 +252,7 @@
                                                                                                     \
     int llrb_set_contains_##name(const llrb_set_##name* s, const T data)                            \
     {                                                                                               \
-        return s && llrb_set_find_node_##name(s->root, data, s->compare) != NULL;                   \
+        return llrb_set_seek_##name(s, data, LLRB_FORWARD, NULL) != NULL;                           \
     }                                                                                               \
                                                                                                     \
     int llrb_set_size_##name(const llrb_set_##name* s)                                              \
@@ -294,122 +265,62 @@
         return s && (s->size == 0);                                                                 \
     }                                                                                               \
                                                                                                     \
-    llrb_set_iter_##name* llrb_set_begin_##name(const llrb_set_##name* s)                           \
+    T const* llrb_set_begin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i)               \
     {                                                                                               \
-        if(!s) {                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
-                                                                                                    \
         if(!i) {                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
-        i->capacity = LLRB_INITIAL_CAPACITY;                                                        \
-        i->stack = (llrb_set_node_##name**)                                                         \
-                malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
-                                                                                                    \
-        if(!i->stack) {                                                                             \
-            free(i);                                                                                \
-                                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        i->current = 0;                                                                             \
+        i->depth = 0;                                                                               \
         i->direction = LLRB_FORWARD;                                                                \
-        i->compare = s->compare;                                                                    \
                                                                                                     \
-        if(s->root) {                                                                               \
-            llrb_set_insert_stack_##name(i, s->root, llrb_set_get_min_##name(s->root));             \
+        if(s) {                                                                                     \
+            llrb_set_push_left_##name(i, s->root);                                                  \
         }                                                                                           \
                                                                                                     \
-        return i;                                                                                   \
+        return llrb_set_current_##name(i);                                                          \
     }                                                                                               \
                                                                                                     \
-    llrb_set_iter_##name* llrb_set_rbegin_##name(const llrb_set_##name* s)                          \
+    T const* llrb_set_rbegin_##name(const llrb_set_##name* s, llrb_set_iter_##name* i)              \
     {                                                                                               \
-        if(!s) {                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        llrb_set_iter_##name* i = (llrb_set_iter_##name*) malloc(sizeof(llrb_set_iter_##name));     \
-                                                                                                    \
         if(!i) {                                                                                    \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
-        i->capacity = LLRB_INITIAL_CAPACITY;                                                        \
-        i->stack = (llrb_set_node_##name**)                                                         \
-                malloc(sizeof(llrb_set_node_##name*) * LLRB_INITIAL_CAPACITY);                      \
-                                                                                                    \
-        if(!i->stack) {                                                                             \
-            free(i);                                                                                \
-                                                                                                    \
-            return NULL;                                                                            \
-        }                                                                                           \
-                                                                                                    \
-        i->current = 0;                                                                             \
+        i->depth = 0;                                                                               \
         i->direction = LLRB_REVERSE;                                                                \
-        i->compare = s->compare;                                                                    \
                                                                                                     \
-        if(s->root) {                                                                               \
-            llrb_set_insert_stack_##name(i, s->root, llrb_set_get_max_##name(s->root));             \
+        if(s) {                                                                                     \
+            llrb_set_push_right_##name(i, s->root);                                                 \
         }                                                                                           \
                                                                                                     \
-        return i;                                                                                   \
+        return llrb_set_current_##name(i);                                                          \
     }                                                                                               \
                                                                                                     \
-    void llrb_set_free_iter_##name(llrb_set_iter_##name* i)                                         \
+    T const* llrb_set_current_##name(const llrb_set_iter_##name* i)                                 \
     {                                                                                               \
-        if(!i) {                                                                                    \
-            return;                                                                                 \
-        }                                                                                           \
-                                                                                                    \
-        free(i->stack);                                                                             \
-                                                                                                    \
-        free(i);                                                                                    \
-    }                                                                                               \
-                                                                                                    \
-    T* llrb_set_current_##name(llrb_set_iter_##name* i)                                             \
-    {                                                                                               \
-        if(!i) {                                                                                    \
+        if(!i || i->depth == 0) {                                                                   \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
-        if(i->current == 0) {                                                                       \
-            return LLRB_END_OF_ITER;                                                                \
-        }                                                                                           \
-                                                                                                    \
-        return &i->stack[i->current]->data;                                                         \
+        return &i->stack[i->depth - 1]->data;                                                       \
     }                                                                                               \
                                                                                                     \
-    int llrb_set_has_next_##name(llrb_set_iter_##name* i)                                           \
+    T const* llrb_set_next_##name(llrb_set_iter_##name* i)                                          \
     {                                                                                               \
-        return i && i->current != 0;                                                                \
-    }                                                                                               \
-                                                                                                    \
-    T* llrb_set_next_##name(llrb_set_iter_##name* i)                                                \
-    {                                                                                               \
-        if(!i) {                                                                                    \
+        if(!i || i->depth == 0) {                                                                   \
             return NULL;                                                                            \
         }                                                                                           \
                                                                                                     \
-        if(i->current == 0) {                                                                       \
-            return LLRB_END_OF_ITER;                                                                \
+        llrb_set_node_##name* n = i->stack[--i->depth];                                             \
+                                                                                                    \
+        if(i->direction == LLRB_FORWARD) {                                                          \
+            llrb_set_push_left_##name(i, n->right);                                                 \
+        } else {                                                                                    \
+            llrb_set_push_right_##name(i, n->left);                                                 \
         }                                                                                           \
                                                                                                     \
-        llrb_set_node_##name* current_node = i->stack[i->current--];                                \
-                                                                                                    \
-        if(i->direction == LLRB_FORWARD && current_node->right) {                                   \
-            llrb_set_insert_stack_##name(i, current_node->right,                                    \
-                    llrb_set_get_min_##name(current_node->right));                                  \
-        } else if(i->direction == LLRB_REVERSE && current_node->left) {                             \
-            llrb_set_insert_stack_##name(i, current_node->left,                                     \
-                    llrb_set_get_max_##name(current_node->left));                                   \
-        }                                                                                           \
-                                                                                                    \
-        return &current_node->data;                                                                 \
+        return llrb_set_current_##name(i);                                                          \
     }                                                                                               \
                                                                                                     \
     static llrb_set_node_##name* llrb_set_get_node_##name(T data)                                   \
@@ -583,24 +494,6 @@
         return n;                                                                                   \
     }                                                                                               \
                                                                                                     \
-    static llrb_set_node_##name* llrb_set_find_node_##name(llrb_set_node_##name* n, const T target, \
-            int (*compare)(const void*, const void*))                                               \
-    {                                                                                               \
-        if(!n) {                                                                                    \
-            return n;                                                                               \
-        }                                                                                           \
-                                                                                                    \
-        int order = compare(&target, &n->data);                                                     \
-                                                                                                    \
-        if(order < 0) {                                                                             \
-            return llrb_set_find_node_##name(n->left, target, compare);                             \
-        } else if(order > 0) {                                                                      \
-            return llrb_set_find_node_##name(n->right, target, compare);                            \
-        } else {                                                                                    \
-            return n;                                                                               \
-        }                                                                                           \
-    }                                                                                               \
-                                                                                                    \
     static llrb_set_node_##name* llrb_set_get_min_##name(llrb_set_node_##name* n)                   \
     {                                                                                               \
         if(!n->left) {                                                                              \
@@ -705,55 +598,69 @@
         }                                                                                           \
     }                                                                                               \
                                                                                                     \
-    static void llrb_set_resize_stack_##name(llrb_set_iter_##name* i)                               \
+    static void llrb_set_push_left_##name(llrb_set_iter_##name* i, llrb_set_node_##name* n)         \
     {                                                                                               \
-        if(i->current == i->capacity) {                                                             \
-            i->capacity *= 2;                                                                       \
-                                                                                                    \
-            llrb_set_node_##name** resized_stack = (llrb_set_node_##name**)                         \
-                    realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);                 \
-                                                                                                    \
-            if(!resized_stack) {                                                                    \
-                i->capacity /= 2;                                                                   \
-                                                                                                    \
-                return;                                                                             \
-            }                                                                                       \
-                                                                                                    \
-            i->stack = resized_stack;                                                               \
-        } else if(i->capacity > LLRB_INITIAL_CAPACITY && i->current < i->capacity / 4) {            \
-            i->capacity /= 2;                                                                       \
-                                                                                                    \
-            llrb_set_node_##name** resized_stack = (llrb_set_node_##name**)                         \
-                    realloc(i->stack, sizeof(llrb_set_node_##name*) * i->capacity);                 \
-                                                                                                    \
-            if(!resized_stack) {                                                                    \
-                i->capacity *= 2;                                                                   \
-                                                                                                    \
-                return;                                                                             \
-            }                                                                                       \
-                                                                                                    \
-            i->stack = resized_stack;                                                               \
+        for(; n; n = n->left) {                                                                     \
+            i->stack[i->depth++] = n;                                                               \
         }                                                                                           \
     }                                                                                               \
                                                                                                     \
-    static void llrb_set_insert_stack_##name(llrb_set_iter_##name* i, llrb_set_node_##name* root,   \
-            llrb_set_node_##name* n)                                                                \
+    static void llrb_set_push_right_##name(llrb_set_iter_##name* i, llrb_set_node_##name* n)        \
     {                                                                                               \
-        i->stack[++i->current] = root;                                                              \
-                                                                                                    \
-        for(; ; ) {                                                                                 \
-        llrb_set_resize_stack_##name(i);                                                            \
-                                                                                                    \
-            int order = i->compare(&n->data, &i->stack[i->current]->data);                          \
-                                                                                                    \
-            if(order > 0) {                                                                         \
-                i->stack[++i->current] = i->stack[i->current]->right;                               \
-            } else if(order < 0) {                                                                  \
-                i->stack[++i->current] = i->stack[i->current]->left;                                \
-            } else {                                                                                \
-                break;                                                                              \
-            }                                                                                       \
+        for(; n; n = n->right) {                                                                    \
+            i->stack[i->depth++] = n;                                                               \
         }                                                                                           \
+    }                                                                                               \
+                                                                                                    \
+    static T const* llrb_set_seek_##name(const llrb_set_##name* s, const T data, int direction,     \
+            llrb_set_iter_##name* i)                                                                \
+    {                                                                                               \
+        llrb_set_node_##name* n = s ? s->root : NULL;                                               \
+                                                                                                    \
+        if(i) {                                                                                     \
+            i->depth = 0;                                                                           \
+            i->direction = direction;                                                               \
+        }                                                                                           \
+                                                                                                    \
+        while(n) {                                                                                  \
+            int order = s->compare(&data, &n->data);                                                \
+                                                                                                    \
+            if(order == 0) {                                                                        \
+                if(i) {                                                                             \
+                    i->stack[i->depth++] = n;                                                       \
+                }                                                                                   \
+                                                                                                    \
+                return &n->data;                                                                    \
+            }                                                                                       \
+                                                                                                    \
+            /* 진행 방향으로 대상 다음에 오는 조상만 보관 */                                        \
+            if(i && (order < 0) == (direction == LLRB_FORWARD)) {                                   \
+                i->stack[i->depth++] = n;                                                           \
+            }                                                                                       \
+                                                                                                    \
+            n = order < 0 ? n->left : n->right;                                                     \
+        }                                                                                           \
+                                                                                                    \
+        if(i) {                                                                                     \
+            i->depth = 0;                                                                           \
+        }                                                                                           \
+                                                                                                    \
+        return NULL;                                                                                \
+    }                                                                                               \
+                                                                                                    \
+    static T const* llrb_set_peek_##name(const llrb_set_iter_##name* i)                             \
+    {                                                                                               \
+        llrb_set_node_##name* n = i->stack[i->depth - 1];                                           \
+                                                                                                    \
+        if(i->direction == LLRB_FORWARD) {                                                          \
+            if(n->right) {                                                                          \
+                return &llrb_set_get_min_##name(n->right)->data;                                    \
+            }                                                                                       \
+        } else if(n->left) {                                                                        \
+            return &llrb_set_get_max_##name(n->left)->data;                                         \
+        }                                                                                           \
+                                                                                                    \
+        return i->depth > 1 ? &i->stack[i->depth - 2]->data : NULL;                                 \
     }
 
 LLRB_SET_DECLARE(i, int)
