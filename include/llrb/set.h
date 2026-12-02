@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 #define LLRB_SET_VERSION "0.0.1"
 
 #ifndef LLRB_TREE
@@ -671,4 +674,7 @@ LLRB_SET_DECLARE(d, double)
 LLRB_SET_DECLARE(c, char)
 LLRB_SET_DECLARE(s, char*)
 LLRB_SET_DECLARE(v, void*)
+#ifdef __cplusplus
+}
+#endif
 #endif
