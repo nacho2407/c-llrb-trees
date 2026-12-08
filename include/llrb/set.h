@@ -107,7 +107,8 @@ extern "C" {
     static llrb_set_node_##name* llrb_set_move_red_left_##name(llrb_set_node_##name* n);            \
     static llrb_set_node_##name* llrb_set_move_red_right_##name(llrb_set_node_##name* n);           \
     static llrb_set_node_##name* llrb_set_get_min_##name(llrb_set_node_##name* n);                  \
-    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n);                \
+    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n,                 \
+            llrb_set_node_##name** detached);                                                       \
     static llrb_set_node_##name* llrb_set_erase_node_##name(llrb_set_node_##name* n,                \
             const T target, int (*compare)(const void*, const void*),                               \
             void (*free_data)(void*), int* erased);                                                 \
@@ -506,10 +507,12 @@ extern "C" {
         }                                                                                           \
     }                                                                                               \
                                                                                                     \
-    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n)                 \
+    static llrb_set_node_##name* llrb_set_erase_min_##name(llrb_set_node_##name* n,                 \
+            llrb_set_node_##name** detached)                                                        \
     {                                                                                               \
+        /* 가장 작은 노드는 해제하지 않고 떼어 내기만 함 */                                         \
         if(!n->left) {                                                                              \
-            free(n);                                                                                \
+            *detached = n;                                                                          \
                                                                                                     \
             return NULL;                                                                            \
         }                                                                                           \
@@ -519,7 +522,7 @@ extern "C" {
             n = llrb_set_move_red_left_##name(n);                                                   \
         }                                                                                           \
                                                                                                     \
-        n->left = llrb_set_erase_min_##name(n->left);                                               \
+        n->left = llrb_set_erase_min_##name(n->left, detached);                                     \
                                                                                                     \
         return llrb_set_adjust_##name(n);                                                           \
     }                                                                                               \
@@ -573,16 +576,23 @@ extern "C" {
                                                                                                     \
             /* If the target is not a leaf node, */                                                 \
             if(compare(&target, &n->data) == 0) {                                                   \
-                llrb_set_node_##name* successor = llrb_set_get_min_##name(n->right);                \
+                llrb_set_node_##name* successor;                                                    \
+                                                                                                    \
+                n->right = llrb_set_erase_min_##name(n->right, &successor);                         \
+                                                                                                    \
+                successor->left = n->left;                                                          \
+                successor->right = n->right;                                                        \
+                successor->color = n->color;                                                        \
                                                                                                     \
                 if(free_data) {                                                                     \
                     free_data(&n->data);                                                            \
                 }                                                                                   \
                                                                                                     \
-                n->data = successor->data;                                                          \
-                n->right = llrb_set_erase_min_##name(n->right);                                     \
+                free(n);                                                                            \
                                                                                                     \
                 *erased = 1;                                                                        \
+                                                                                                    \
+                n = successor;                                                                      \
             } else {                                                                                \
                 n->right = llrb_set_erase_node_##name(n->right, target, compare, free_data,         \
                         erased);                                                                    \
