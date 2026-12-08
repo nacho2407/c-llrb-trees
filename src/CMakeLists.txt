@@ -1,4 +1,8 @@
-add_library(llrb SHARED ${PROJECT_SOURCE_DIR}/include/llrb/set.h set.c)
+add_library(llrb SHARED
+    ${PROJECT_SOURCE_DIR}/include/llrb/set.h
+    ${PROJECT_SOURCE_DIR}/include/llrb/tree.h
+    set.c
+)
 target_include_directories(llrb PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
 install(TARGETS llrb
