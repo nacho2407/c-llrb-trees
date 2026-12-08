@@ -1,4 +1,5 @@
 add_library(llrb SHARED
+    ${PROJECT_SOURCE_DIR}/include/llrb/map.h
     ${PROJECT_SOURCE_DIR}/include/llrb/set.h
     ${PROJECT_SOURCE_DIR}/include/llrb/tree.h
     set.c
