@@ -55,6 +55,16 @@ typedef struct llrb_iter
     int direction;
 } llrb_iter;
 
+// 미리 정의된 타입의 기본 비교 함수. set과 map의 DEFINE이나 init에 넘길 수 있음
+int llrb_compare_i(const void* a, const void* b);
+int llrb_compare_u(const void* a, const void* b);
+int llrb_compare_ll(const void* a, const void* b);
+int llrb_compare_f(const void* a, const void* b);
+int llrb_compare_d(const void* a, const void* b);
+int llrb_compare_c(const void* a, const void* b);
+int llrb_compare_s(const void* a, const void* b);
+int llrb_compare_v(const void* a, const void* b);
+
 // set과 map이 쓰는 타입 무관 공통 함수
 static inline void llrb_tree_init(llrb_tree* t, int (*compare)(const void*, const void*),
         size_t offset);
