@@ -17,10 +17,6 @@ cmake_install.cmake
 CTestTestfile.cmake
 Makefile
 
-# 현재 install 규칙의 설치 위치
-/bin/
-/lib/
-
 # 컴파일러 출력물
 *.o
 *.d
