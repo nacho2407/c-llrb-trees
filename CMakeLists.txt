@@ -1,10 +1,7 @@
-cmake_minimum_required(VERSION 3.5)
-project(c-llrb-trees)
+cmake_minimum_required(VERSION 3.21)
+project(c-llrb-trees VERSION 1.0.0 LANGUAGES C)
 
-option(LLRB_BUILD_EXAMPLES "예시 빌드" ON)
-
-set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
-set(CMAKE_INSTALL_RPATH $ORIGIN)
+option(LLRB_BUILD_EXAMPLES "예시 빌드" ${PROJECT_IS_TOP_LEVEL})
 
 add_subdirectory(src)
 
