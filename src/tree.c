@@ -4,6 +4,17 @@
 #include "llrb/tree.h"
 
 // 기본 비교 함수
+// default compare functions
+
+/*!
+ * \brief T 값을 오름차순으로 비교하는 기본 비교 함수를 정의한다
+ *        defines a default compare function that compares T values in ascending order
+ *
+ * \param name 함수 이름 끝에 붙일 이름
+ *             the name appended to the function name
+ * \param T 비교할 값의 타입
+ *          the type of the values to compare
+ */
 #define LLRB_COMPARE_VALUE(name, T)                                                                 \
     int llrb_compare_##name(const void* a, const void* b)                                           \
     {                                                                                               \
